@@ -171,12 +171,20 @@ impl Window {
 
     fn appearance(&mut self, ui: &mut Ui, look: &Look) {
         section(ui, look, "Colors");
-        let options =
-            [(Theme::System, "Match Windows"), (Theme::Light, "Light"), (Theme::Dark, "Dark"), (Theme::Oled, "OLED")];
-        if choice(ui, look, &mut self.config.settings.theme, &options) {
+        // OLED is the dark theme with its own switch on, so that older versions still show dark.
+        let s = &mut self.config.settings;
+        let mut colors = (s.theme, s.oled && s.theme == Theme::Dark);
+        let options = [
+            ((Theme::System, false), "Match Windows"),
+            ((Theme::Light, false), "Light"),
+            ((Theme::Dark, false), "Dark"),
+            ((Theme::Dark, true), "OLED"),
+        ];
+        if choice(ui, look, &mut colors, &options) {
+            (s.theme, s.oled) = colors;
             self.restyle(ui.ctx());
         }
-        if self.config.settings.theme == Theme::Oled {
+        if colors.1 {
             let text = match self.config.settings.accent {
                 None => "Black, with white text and highlights. Black pixels are switched off on OLED screens.",
                 Some(_) => "Black, with white text. Black pixels are switched off on OLED screens.",
@@ -245,6 +253,14 @@ impl Window {
     /// Every style of the icon, to pick one like in Discord's settings.
     fn icon_picker(&mut self, ui: &mut Ui, look: &Look) {
         if self.icon_styles.is_empty() {
+            // Drawing every style takes a few milliseconds, so it waits until the picker is on screen.
+            let width = ui.available_width();
+            let rows = crate::icon::STYLES.len().div_ceil((((width + 6.0) / 62.0) as usize).max(1));
+            let size = Vec2::new(width, rows as f32 * 62.0 - 6.0);
+            if !ui.is_rect_visible(Rect::from_min_size(ui.cursor().min, size)) {
+                ui.allocate_space(size);
+                return;
+            }
             self.icon_styles = (0..crate::icon::STYLES.len())
                 .map(|i| {
                     let pixels = crate::icon::render_style(96, false, i);
@@ -282,7 +298,7 @@ impl Window {
         if let Some(style) = picked {
             // Settings are sent once the page is done; the window shows it right away.
             self.config.settings.icon = style;
-            self.show_icon(ui.ctx());
+            self.show_icon();
         }
     }
 

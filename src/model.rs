@@ -90,9 +90,9 @@ pub enum Theme {
     #[default]
     System,
     Light,
+    /// Test builds wrote "Oled" here before it became `Settings::oled`.
+    #[serde(alias = "Oled")]
     Dark,
-    /// Black, for OLED screens, with white text and highlights.
-    Oled,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -122,6 +122,9 @@ pub struct Settings {
     pub stop_all: Option<Bind>,
     pub mute_mic: Option<Bind>,
     pub theme: Theme,
+    /// With the dark theme: black, for OLED screens, with white text and highlights. It's its own
+    /// setting so that older versions, which don't know it, still read the file and show dark.
+    pub oled: bool,
     /// Looks for updates and installs them without being asked.
     pub auto_update: bool,
     /// Which of the icon's styles the window and the tray show.
@@ -151,6 +154,7 @@ impl Default for Settings {
             stop_all: None,
             mute_mic: None,
             theme: Theme::System,
+            oled: false,
             auto_update: true,
             icon: 0,
             accent: None,
